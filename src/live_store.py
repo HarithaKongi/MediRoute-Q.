@@ -103,12 +103,13 @@ def save_allocation(assignments):
         for _, row in assignments.iterrows():
             pid=str(row["Patient"])
             hid=str(row["Hospital ID"])
-            patient=con.execute("SELECT status FROM patients WHERE patient_id=?",(pid,)).fetchone()
+            patient=con.execute("SELECT status,needs_icu FROM patients WHERE patient_id=?",(pid,)).fetchone()
             if patient and patient["status"] == "Waiting":
                 con.execute("UPDATE patients SET status='Allocated',assigned_hospital=?,updated_at=? WHERE patient_id=?",
                             (hid,_now(),pid))
-                con.execute("UPDATE hospitals SET occupied_beds=MIN(beds,occupied_beds+1),updated_at=? WHERE hospital_id=?",
-                            (_now(),hid))
+                con.execute("""UPDATE hospitals SET occupied_beds=MIN(beds,occupied_beds+1),
+                               occupied_icu=MIN(icu,occupied_icu+?),updated_at=? WHERE hospital_id=?""",
+                            (int(patient["needs_icu"]),_now(),hid))
                 con.execute("INSERT INTO events(event_type,description,created_at) VALUES(?,?,?)",
                             ("ALLOCATION",f"{pid} assigned to {hid}",_now()))
 
