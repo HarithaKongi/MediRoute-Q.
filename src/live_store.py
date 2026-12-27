@@ -53,7 +53,7 @@ def initialize_store(hospitals: pd.DataFrame, patients: pd.DataFrame):
                   (h["hospital_id"],h["hospital_name"],beds,0,int(h["icu"]),0,
                    int(h["trauma"]),int(h["cardiac"]),"Open",_now()))
             for _, p in patients.iterrows():
-                con.execute("""INSERT OR IGNORE INTO patients VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                con.execute("""INSERT OR IGNORE INTO patients VALUES(?,?,?,?,?,?,?,?,?,?)""",
                   (p["patient_id"],int(p["urgency"]),int(p["needs_icu"]),
                    int(p["needs_trauma"]),int(p["needs_cardiac"]),p["location_zone"],
                    "Waiting",None,_now(),_now()))
