@@ -8,9 +8,9 @@ def optimizer_frames(hospitals: pd.DataFrame, patients: pd.DataFrame):
     if h.empty or p.empty:
         return h, p
     h["beds"] = (h["beds"].astype(int) - h["occupied_beds"].astype(int)).clip(lower=0)
+    h["icu"] = (h["icu"].astype(int) - h["occupied_icu"].astype(int)).clip(lower=0)
     h = h[h["status"] == "Open"].copy()
     h = h[h["beds"] > 0].copy()
-    h = h.rename(columns={"hospital_name":"hospital_name"})
     return h.reset_index(drop=True), p.reset_index(drop=True)
 
 def capacity_summary(hospitals: pd.DataFrame):
