@@ -56,6 +56,10 @@ def solve_classical(patients, hospitals, costs):
         counts = [assignment.count(j) for j in range(m)]
         if any(counts[j] > int(hospitals.iloc[j]["beds"]) for j in range(m)):
             continue
+        if any(sum(1 for i, assigned_j in enumerate(assignment)
+                   if assigned_j == j and int(patients.iloc[i]["needs_icu"])) > int(hospitals.iloc[j]["icu"])
+               for j in range(m)):
+            continue
         if any(not is_compatible(patients.iloc[i], hospitals.iloc[j]) for i, j in enumerate(assignment)):
             continue
         objective = sum(float(costs[i, j]) for i, j in enumerate(assignment))
@@ -106,6 +110,10 @@ def solve_qaoa(patients, hospitals, costs, reps=1, shots=1024):
             linear={f"x_{i}_{j}": 1 for i in range(n)},
             sense="<=", rhs=int(hospitals.iloc[j]["beds"]), name=f"hospital_{j}_capacity"
         )
+        qp.linear_constraint(
+            linear={f"x_{i}_{j}": int(patients.iloc[i]["needs_icu"]) for i in range(n)},
+            sense="<=", rhs=int(hospitals.iloc[j]["icu"]), name=f"hospital_{j}_icu_capacity"
+        )
 
     for i in range(n):
         for j in range(m):
@@ -138,7 +146,11 @@ def solve_qaoa(patients, hospitals, costs, reps=1, shots=1024):
 
     counts = [assignment.count(j) for j in range(m)]
     if any(counts[j] > int(hospitals.iloc[j]["beds"]) for j in range(m)):
-        return {"status": "infeasible", "message": "Returned candidate failed independent capacity validation."}
+        return {"status": "infeasible", "message": "Returned candidate failed independent bed-capacity validation."}
+    if any(sum(1 for i, assigned_j in enumerate(assignment)
+               if assigned_j == j and int(patients.iloc[i]["needs_icu"])) > int(hospitals.iloc[j]["icu"])
+           for j in range(m)):
+        return {"status": "infeasible", "message": "Returned candidate failed independent ICU-capacity validation."}
     if any(not is_compatible(patients.iloc[i], hospitals.iloc[j]) for i, j in enumerate(assignment)):
         return {"status": "infeasible", "message": "Returned candidate failed facility validation."}
 
